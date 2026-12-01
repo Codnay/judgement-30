@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Judgement 30 · 3-Player AI Arena</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- ==================== LANDING VIEW ==================== -->
+    <section id="view-landing" class="view active">
+      <div class="landing-shell">
+        <div class="brand-badge">
+          <span class="suit-row">♠ ♣ <span class="red">♥ ♦</span></span>
+          <span class="pill-live" id="landing-champ-pill">AI Gen 0</span>
+        </div>
+        <h1 class="brand-title">Judgement <span>30</span></h1>
+        <p class="brand-sub">3 players · 30-card deck · 10 rounds · Solved by live autoresearch AI</p>
+
+        <div class="name-row">
+          <label for="input-name">Your Name</label>
+          <input id="input-name" type="text" maxlength="20" placeholder="Enter your name" autocomplete="off" />
+        </div>
+
+        <div class="mode-grid">
+          <button class="mode-card primary" data-mode="solo">
+            <div class="mode-icon">🤖</div>
+            <div class="mode-body">
+              <div class="mode-title">Play Solo vs AI</div>
+              <div class="mode-desc">You + 2 Champion AI bots · Instant deal</div>
+            </div>
+          </button>
+
+          <button class="mode-card" data-mode="duo_vs_bot">
+            <div class="mode-icon">👥</div>
+            <div class="mode-body">
+              <div class="mode-title">2 Friends + 1 AI</div>
+              <div class="mode-desc">Team up against the Champion bot with an invite link</div>
+            </div>
+          </button>
+
+          <button class="mode-card" data-mode="three_humans">
+            <div class="mode-icon">🃏</div>
+            <div class="mode-body">
+              <div class="mode-title">3 Friends Table</div>
+              <div class="mode-desc">All 3 of you live on your own phones or laptops</div>
+            </div>
+          </button>
+        </div>
+
+        <div class="join-box">
+          <input id="input-room-code" type="text" maxlength="6" placeholder="Room code (e.g. K7QM)" autocomplete="off" />
+          <button id="btn-join-room" class="btn-secondary">Join Table</button>
+        </div>
+
+        <div class="landing-footer">
+          <button id="btn-open-rules" class="link-btn">Rules Summary</button>
+          <span class="dot">·</span>
+          <button id="btn-open-lab-landing" class="link-btn">Autoresearch AI Lab</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LOBBY VIEW ==================== -->
+    <section id="view-lobby" class="view">
+      <div class="lobby-shell">
+        <div class="lobby-header">
+          <div>
+            <div class="eyebrow">Table Ready</div>
+            <h2 class="room-code-big">Room <span id="lobby-code">----</span></h2>
+          </div>
+          <div class="lobby-actions">
+            <button id="btn-copy-link" class="btn-gold">Copy Invite Link</button>
+            <button id="btn-leave-lobby" class="btn-ghost">Leave</button>
+          </div>
+        </div>
+
+        <p class="lobby-hint">Share the link so friends join directly on their phone. Toggle any empty seat to an AI bot anytime.</p>
+
+        <div id="lobby-seats" class="seat-list"></div>
+
+        <div class="lobby-options" id="lobby-host-options">
+          <label class="toggle-row">
+            <input type="checkbox" id="toggle-allow-hints" />
+            <span>Allow AI Coach Hint button in this room</span>
+          </label>
+        </div>
+
+        <div class="lobby-cta">
+          <button id="btn-start-match" class="btn-primary-lg">Deal Round 1</button>
+          <div id="lobby-wait-msg" class="wait-msg"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAME TABLE VIEW ==================== -->
+    <section id="view-game" class="view">
+      <!-- Top HUD -->
+      <header class="hud">
+        <div class="hud-left">
+          <div class="hud-pill" id="hud-round">R1 / 10</div>
+          <div class="hud-pill trump-pill" id="hud-trump">♠ Spades</div>
+          <button class="hud-pill clickable" id="hud-room-copy" title="Copy invite link">----</button>
+        </div>
+        <div class="hud-right">
+          <button class="hud-btn" id="btn-hint" title="AI Coach Hint" style="display:none;">💡 Hint</button>
+          <button class="hud-btn" id="btn-scoreboard">Score</button>
+          <button class="hud-btn" id="btn-lab-game">AI Lab</button>
+          <button class="hud-btn" id="btn-exit-game" title="Back to Home">Home</button>
+        </div>
+      </header>
+
+      <!-- Felt Arena -->
+      <main class="table-felt">
+        <!-- Opponents Row -->
+        <div class="opponents-row">
+          <div class="player-pod" id="opp-left"></div>
+          <div class="player-pod" id="opp-right"></div>
+        </div>
+
+        <!-- Center Trick Arena -->
+        <div class="trick-zone">
+          <div id="turn-banner" class="turn-banner">Waiting...</div>
+          <div class="trick-slots">
+            <div class="trick-slot slot-left" id="trick-slot-left"></div>
+            <div class="trick-slot slot-right" id="trick-slot-right"></div>
+            <div class="trick-slot slot-self" id="trick-slot-self"></div>
+          </div>
+          <div id="hint-banner" class="hint-banner hidden"></div>
+        </div>
+
+        <!-- Bidding Tray (shown during bidding on your turn) -->
+        <div id="bid-tray" class="bid-tray hidden">
+          <div class="bid-tray-head">
+            <span id="bid-tray-title">Call your tricks</span>
+            <span id="bid-hook-note" class="hook-note"></span>
+          </div>
+          <div id="bid-buttons" class="bid-buttons"></div>
+        </div>
+
+        <!-- Self Pod + Hand -->
+        <div class="self-area">
+          <div class="self-bar" id="self-bar"></div>
+          <div class="hand-tray" id="hand-tray"></div>
+        </div>
+      </main>
+
+      <!-- Round Summary / Match Over Overlay -->
+      <div id="round-overlay" class="overlay hidden">
+        <div class="overlay-card">
+          <div id="overlay-eyebrow" class="eyebrow">Round Complete</div>
+          <h2 id="overlay-title">Round 1 Results</h2>
+          <div id="overlay-rows" class="summary-rows"></div>
+          <div class="overlay-actions">
+            <button id="btn-next-round" class="btn-primary-lg">Deal Next Round</button>
+            <button id="btn-play-again" class="btn-primary-lg hidden">Play New 10-Round Match</button>
+            <button id="btn-overlay-scoreboard" class="btn-secondary">Full Ledger</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODALS ==================== -->
+    <div id="modal-scoreboard" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>10-Round Scoreboard</h3>
+          <button class="icon-close" data-close="modal-scoreboard">✕</button>
+        </div>
+        <div id="scoreboard-content" class="modal-body"></div>
+      </div>
+    </div>
+
+    <div id="modal-lab" class="modal hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-head">
+          <h3>Autoresearch AI Lab</h3>
+          <button class="icon-close" data-close="modal-lab">✕</button>
+        </div>
+        <div id="lab-content" class="modal-body">Loading live autoresearch metrics...</div>
+      </div>
+    </div>
+
+    <div id="modal-rules" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>Judgement 30 Rules</h3>
+          <button class="icon-close" data-close="modal-rules">✕</button>
+        </div>
+        <div class="modal-body rules-body">
+          <ul>
+            <li><b>30-Card Deck:</b> Spades &amp; Clubs run <b>7 to Ace</b> (8 each). Hearts &amp; Diamonds run <b>8 to Ace</b> (7 each).</li>
+            <li><b>10 Rounds:</b> Deal 1 card in Round 1 up to 10 cards in Round 10 (all 30 cards).</li>
+            <li><b>Trump Rotation:</b> ♠ Spades → ♣ Clubs → ♥ Hearts → ♦ Diamonds → repeating.</li>
+            <li><b>Hook Bidding:</b> First bidder rotates every round. Total bids <b>cannot equal</b> the cards dealt (3rd bidder's forbidden call is locked).</li>
+            <li><b>Scoring:</b> Hit your exact call <code>x</code> to score <b>+(x + 1)</b>. Miss to get <b>-|call - actual|</b>. Highest total after Round 10 wins.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="/static/config.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
